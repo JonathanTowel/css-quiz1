@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CSS Mobile Assessment</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f0f2f5; margin: 0; padding: 15px; display: flex; justify-content: center; }
+        .container { background: white; width: 100%; max-width: 450px; padding: 20px; border-radius: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); box-sizing: border-box; }
+        .hidden { display: none !important; }
+        h1 { font-size: 1.5rem; text-align: center; color: #1c1e21; margin-bottom: 10px; }
+        input { width: 100%; padding: 15px; margin: 15px 0; border: 1px solid #ddd; border-radius: 10px; box-sizing: border-box; font-size: 16px; /* 16px prevents iOS auto-zoom */ }
+        button { width: 100%; padding: 16px; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 1rem; margin-top: 10px; -webkit-tap-highlight-color: transparent; }
+        .btn-primary { background: #1877f2; color: white; }
+        .btn-download { background: #42b72a; color: white; }
+        .option { border: 1px solid #ccd0d5; padding: 18px; margin: 12px 0; border-radius: 10px; cursor: pointer; background: #fff; font-size: 1rem; active { background: #ebedf0; } }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.8rem; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        .admin-box { margin-top: 20px; padding: 15px; background: #fffbe6; border: 1px solid #ffe58f; border-radius: 10px; width: 100%; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="login-screen">
+    <h1 onclick="teacherClick()">CSS Exam</h1>
+    <p style="text-align:center; color: #606770;">Enter name to start:</p>
+    <input type="text" id="userName" placeholder="Full Name" autocomplete="off">
+    <button class="btn-primary" onclick="checkAndStart()">Start Exam</button>
+</div>
+
+<div id="admin-panel" class="admin-box hidden">
+    <h3 style="margin-top:0;">Teacher Panel</h3>
+    <div style="overflow-x:auto;">
+        <table id="recordTable">
+            <thead><tr><th>Name</th><th>Score</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+    <button class="btn-download" onclick="downloadCSV()">Export CSV</button>
+    <button onclick="toggleAdmin()" style="background:#eee;">Close</button>
+</div>
+
+<div class="container hidden" id="quiz-screen">
+    <h3 id="q-text" style="margin-top:0;"></h3>
+    <div id="options-container"></div>
+    <p id="progress" style="text-align:center; font-weight:bold; color: #1877f2;"></p>
+</div>
+
+<div class="container hidden" id="result-screen">
+    <h2 style="color: #42b72a;">Submitted!</h2>
+    <p id="final-msg" style="text-align:center;"></p>
+    <button class="btn-primary" onclick="location.reload()">Return Home</button>
+</div>
+
+<script>
+    const TEACHER_PASSWORD = "admin123";
+    let clickCount = 0;
+    const questions = [
+        { q: "OHS policy for hardware?", opts: ["Drinks nearby", "Anti-static strap", "Plugged in", "Magnetic tools"], c: 1 },
+        { q: "BIOS/UEFI role?", opts: ["App storage", "POST/Hardware init", "Word processing", "Files"], c: 1 },
+        { q: "LAN cable tester?", opts: ["Multimeter", "LAN Tester", "Crimper", "Punch down"], c: 1 },
+        { q: "Beeps at startup?", opts: ["Update", "Hardware error", "Speaker test", "Full battery"], c: 1 },
+        { q: "LAN Connector?", opts: ["RJ11", "USB-C", "RJ45", "HDMI"], c: 2 },
+        { q: "Brain of the PC?", opts: ["HDD", "PSU", "CPU", "Motherboard"], c: 2 },
+        { q: "Thermal paste role?", opts: ["Glue", "Conduction", "Heat transfer gaps", "Dust"], c: 2 },
+        { q: "Preventive task?", opts: ["Fix screen", "Clean fans", "Recovery", "Reinstall OS"], c: 1 },
+        { q: "IP stands for?", opts: ["Internal Pro", "Internet Protocol", "Instant", "Path"], c: 1 },
+        { q: "Volatile storage?", opts: ["SSD", "Flash", "RAM", "HDD"], c: 2 }
+    ];
+
+    let currentQ = 0, score = 0, studentName = "";
+
+    function teacherClick() {
+        clickCount++;
+        if (clickCount >= 3) {
+            let p = prompt("Password:");
+            if (p === TEACHER_PASSWORD) toggleAdmin();
+            clickCount = 0;
+        }
+    }
+
+    function toggleAdmin() {
+        document.getElementById('admin-panel').classList.toggle('hidden');
+        const h = JSON.parse(localStorage.getItem('css_res') || "[]");
+        const b = document.querySelector('#recordTable tbody');
+        b.innerHTML = h.map(r => `<tr><td>${r.n}</td><td>${r.s}/10</td></tr>`).join('');
+    }
+
+    function checkAndStart() {
+        studentName = document.getElementById('userName').value.trim();
+        if (!studentName) return;
+        const h = JSON.parse(localStorage.getItem('css_res') || "[]");
+        if (h.find(x => x.n.toLowerCase() === studentName.toLowerCase())) return alert("Already taken!");
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        showQ();
+    }
+
+    function showQ() {
+        const q = questions[currentQ];
+        document.getElementById('q-text').innerText = q.q;
+        document.getElementById('progress').innerText = `${currentQ + 1} / 10`;
+        const c = document.getElementById('options-container');
+        c.innerHTML = "";
+        q.opts.forEach((o, i) => {
+            const d = document.createElement('div');
+            d.className = 'option';
+            d.innerText = o;
+            d.onclick = () => {
+                if (i === q.c) score++;
+                currentQ++;
+                if (currentQ < questions.length) showQ(); else finish();
+            };
+            c.appendChild(d);
+        });
+    }
+
+    function finish() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('final-msg').innerText = `Done, ${studentName}!`;
+        const h = JSON.parse(localStorage.getItem('css_res') || "[]");
+        h.push({ n: studentName, s: score });
+        localStorage.setItem('css_res', JSON.stringify(h));
+    }
+
+    function downloadCSV() {
+        const h = JSON.parse(localStorage.getItem('css_res') || "[]");
+        let csv = "Name,Score\n" + h.map(e => `${e.n},${e.s}`).join("\n");
+        const link = document.createElement("a");
+        link.href = "data:text/csv;charset=utf-8," + encodeURI(csv);
+        link.download = "CSS_Results.csv";
+        link.click();
+    }
+</script>
+</body>
+</html>
